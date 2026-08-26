@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RuralCare Routing Dashboard</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:#f7f7fb;color:#17151f}
+.app{display:flex;min-height:100vh}.sidebar{width:225px;background:#fff;border-right:1px solid #e7e2f4;padding:22px 14px;position:fixed;height:100vh}
+.logo{font-size:20px;font-weight:800;padding:8px 12px 25px;color:#6337e8}.logo span{color:#111}
+.nav button{width:100%;border:0;background:transparent;text-align:left;padding:12px 14px;border-radius:11px;margin:3px 0;font-size:14px;color:#555;cursor:pointer}
+.nav button.active,.nav button:hover{background:#eee8ff;color:#6337e8;font-weight:700}
+.main{margin-left:225px;width:calc(100% - 225px);padding:28px 34px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}.top h1{margin:0;font-size:28px}.status{background:#e9f9ef;color:#18834b;padding:8px 13px;border-radius:20px;font-size:13px;font-weight:700}
+.page{display:none}.page.active{display:block}.subtitle{color:#777;margin:5px 0 22px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:18px}.card{background:#fff;border:1px solid #e8e2f5;border-radius:18px;padding:20px;box-shadow:0 5px 18px #26154b0b}
+.card small{color:#777}.value{font-size:30px;font-weight:800;margin-top:8px}.purple{color:#6337e8}.red{color:#d9365b}.green{color:#15915a}.blue{color:#2574d9}
+.grid{display:grid;grid-template-columns:1.45fr .8fr;gap:18px}.card h2{font-size:18px;margin:0 0 16px}.table{width:100%;border-collapse:collapse;font-size:13px}.table th,.table td{padding:12px 8px;border-bottom:1px solid #eee;text-align:left}.table th{color:#777;font-weight:600}
+.badge{padding:5px 9px;border-radius:20px;font-size:11px;font-weight:700}.critical{background:#ffe5eb;color:#c8234c}.high{background:#fff0d9;color:#b36b00}.normal{background:#e8f4ff;color:#2671b9}.available{background:#e7f8ef;color:#16834e}.busy{background:#fff0dc;color:#a96600}
+.map{height:360px;border-radius:15px;background:#e9eef2;position:relative;overflow:hidden;background-image:linear-gradient(30deg,transparent 47%,#c6ccd2 48%,#c6ccd2 51%,transparent 52%),linear-gradient(150deg,transparent 47%,#c6ccd2 48%,#c6ccd2 51%,transparent 52%);background-size:130px 100px}
+.map:before{content:"";position:absolute;left:10%;top:18%;width:80%;height:2px;background:#fff;box-shadow:0 90px #fff,0 180px #fff;transform:rotate(-14deg)}
+.marker{position:absolute;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 7px #0004}.hospital{background:#6337e8}.ambulance{background:#e9365a}.patient{background:#1c8a58}.m1{left:20%;top:25%}.m2{left:62%;top:35%}.m3{left:40%;top:70%}.m4{left:75%;top:72%}.m5{left:33%;top:44%}
+.legend{display:flex;gap:15px;margin-top:12px;font-size:12px;color:#666}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.btn{border:0;border-radius:10px;padding:10px 15px;background:#6337e8;color:white;font-weight:700;cursor:pointer}.btn.secondary{background:#eee9ff;color:#6337e8}.btn:hover{opacity:.88}
+.routebox{background:#f4efff;border:1px solid #dfd1ff;border-radius:14px;padding:16px;margin-top:14px}.route{font-weight:800;color:#6337e8}.progress{height:8px;background:#ddd6ed;border-radius:8px;margin:12px 0;overflow:hidden}.progress i{display:block;height:100%;background:#6337e8;width:72%}
+.alert{padding:12px 14px;background:#fff4f6;border-left:4px solid #e9365a;border-radius:8px;margin-bottom:10px;font-size:13px}
+@media(max-width:900px){.sidebar{width:70px}.logo{font-size:0}.logo:first-letter{font-size:20px}.nav button{font-size:0;text-align:center}.main{margin-left:70px;width:calc(100% - 70px);padding:20px}.cards{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+@media(max-width:600px){.cards{grid-template-columns:1fr}.top{align-items:flex-start;gap:10px;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="logo">✚ <span>RuralCare</span></div>
+  <div class="nav">
+    <button class="active" onclick="showPage('dashboard',this)">⌂ Dashboard</button>
+    <button onclick="showPage('map',this)">⌖ Live Map</button>
+    <button onclick="showPage('patients',this)">♙ Patients</button>
+    <button onclick="showPage('ambulance',this)">🚑 Ambulances</button>
+    <button onclick="showPage('medicine',this)">▣ Medicines</button>
+  </div>
+</aside>
+
+<main class="main">
+<div class="top"><div><h1 id="title">Rural Healthcare Control Center</h1><div class="subtitle">Doctor, Ambulance & Medicine Routing Simulation</div></div><div class="status" id="systemStatus">● Checking API...</div></div>
+
+<section id="dashboard" class="page active">
+<div class="cards">
+ <div class="card"><small>Active Patients</small><div class="value purple" id="patientCount">24</div></div>
+ <div class="card"><small>Available Ambulances</small><div class="value green" id="ambCount">8</div></div>
+ <div class="card"><small>Critical Cases</small><div class="value red">5</div></div>
+ <div class="card"><small>Medicine Alerts</small><div class="value blue">3</div></div>
+</div>
+<div class="grid">
+<div class="card"><h2>Live Emergency Requests</h2>
+<table class="table"><tr><th>Patient</th><th>Village</th><th>Priority</th><th>Status</th></tr>
+<tr><td>P-1024</td><td>Rampur</td><td><span class="badge critical">CRITICAL</span></td><td>Waiting</td></tr>
+<tr><td>P-1025</td><td>Devgaon</td><td><span class="badge high">HIGH</span></td><td>Ambulance assigned</td></tr>
+<tr><td>P-1026</td><td>Haripur</td><td><span class="badge normal">MEDIUM</span></td><td>Under review</td></tr>
+<tr><td>P-1027</td><td>Sonpur</td><td><span class="badge critical">CRITICAL</span></td><td>En route</td></tr>
+</table></div>
+<div class="card"><h2>System Alerts</h2>
+<div class="alert"><b>Road blocked:</b> R-17 near Haripur</div>
+<div class="alert"><b>Low stock:</b> ORS at Devgaon PHC</div>
+<div class="alert"><b>Priority:</b> P-1024 needs dispatch</div>
+</div>
+</div></section>
+
+<section id="map" class="page">
+<div class="card"><h2>Live Healthcare Network Map</h2>
+<div class="actions"><button class="btn" onclick="optimize()">Optimize Route</button><button class="btn secondary" onclick="blockRoad()">Simulate Road Closure</button></div>
+<div class="map"><span class="marker hospital m1"></span><span class="marker ambulance m2"></span><span class="marker patient m3"></span><span class="marker hospital m4"></span><span class="marker patient m5"></span></div>
+<div class="legend"><span><i class="dot" style="background:#6337e8"></i>Hospital</span><span><i class="dot" style="background:#e9365a"></i>Ambulance</span><span><i class="dot" style="background:#1c8a58"></i>Patient</span></div>
+<div id="routeBox" class="routebox"><b>Selected case:</b> P-1024 → District Hospital<br><span class="route">Ready to calculate optimal route.</span></div>
+</div></section>
+
+<section id="patients" class="page">
+<div class="card"><h2>Patient Requests</h2>
+<div class="actions"><button class="btn" onclick="addPatient()">+ Add Emergency Patient</button></div>
+<table class="table" id="patientTable"><tr><th>ID</th><th>Village</th><th>Priority</th><th>Waiting</th><th>Action</th></tr>
+<tr><td>P-1024</td><td>Rampur</td><td><span class="badge critical">CRITICAL</span></td><td>8 min</td><td><button class="btn" onclick="dispatch()">Dispatch</button></td></tr>
+<tr><td>P-1025</td><td>Devgaon</td><td><span class="badge high">HIGH</span></td><td>14 min</td><td><button class="btn secondary">Assign</button></td></tr>
+<tr><td>P-1026</td><td>Haripur</td><td><span class="badge normal">MEDIUM</span></td><td>21 min</td><td><button class="btn secondary">Assign</button></td></tr>
+</table></div></section>
+
+<section id="ambulance" class="page">
+<div class="cards"><div class="card"><small>Total Fleet</small><div class="value">15</div></div><div class="card"><small>Available</small><div class="value green" id="fleetAvailable">8</div></div><div class="card"><small>On Route</small><div class="value red">5</div></div><div class="card"><small>Maintenance</small><div class="value">2</div></div></div>
+<div class="card"><h2>Ambulance Fleet</h2><table class="table"><tr><th>ID</th><th>Location</th><th>Status</th><th>ETA</th></tr>
+<tr><td>AMB-01</td><td>Rampur</td><td><span class="badge available">AVAILABLE</span></td><td>—</td></tr>
+<tr><td>AMB-02</td><td>Devgaon</td><td><span class="badge busy">ON ROUTE</span></td><td>7 min</td></tr>
+<tr><td>AMB-03</td><td>Haripur</td><td><span class="badge available">AVAILABLE</span></td><td>—</td></tr>
+<tr><td>AMB-04</td><td>Sonpur</td><td><span class="badge busy">DISPATCHED</span></td><td>11 min</td></tr>
+</table></div></section>
+
+<section id="medicine" class="page">
+<div class="cards"><div class="card"><small>Total Medicines</small><div class="value">20</div></div><div class="card"><small>Low Stock</small><div class="value blue">3</div></div><div class="card"><small>Critical</small><div class="value red">1</div></div><div class="card"><small>Delivery Routes</small><div class="value purple">6</div></div></div>
+<div class="card"><h2>Medicine Inventory</h2><table class="table"><tr><th>Medicine</th><th>Location</th><th>Stock</th><th>Status</th></tr>
+<tr><td>ORS</td><td>Devgaon PHC</td><td>18 / 100</td><td><span class="badge high">LOW</span></td></tr>
+<tr><td>Paracetamol</td><td>Rampur PHC</td><td>74 / 100</td><td><span class="badge available">IN STOCK</span></td></tr>
+<tr><td>Amoxicillin</td><td>Haripur PHC</td><td>8 / 100</td><td><span class="badge critical">CRITICAL</span></td></tr>
+<tr><td>IV Saline</td><td>District Hospital</td><td>92 / 100</td><td><span class="badge available">IN STOCK</span></td></tr>
+</table></div></section>
+</main></div>
+
+<script>
+function showPage(id,btn){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+ btn.classList.add('active');
+ const names={dashboard:'Rural Healthcare Control Center',map:'Live Healthcare Network Map',patients:'Patient Requests',ambulance:'Ambulance Management',medicine:'Medicine Management'};
+ document.getElementById('title').textContent=names[id];
+}
+function optimize(){
+ document.getElementById('routeBox').innerHTML='<b>Optimal route calculated using Dijkstra simulation:</b><br><span class="route">Rampur → R-12 → R-09 → District Hospital</span><div class="progress"><i></i></div><b>Distance:</b> 18.4 km &nbsp; <b>ETA:</b> 14 min &nbsp; <b>Priority:</b> CRITICAL';
+}
+function blockRoad(){
+ document.getElementById('routeBox').innerHTML='<b>⚠ Road R-17 blocked.</b><br><span class="route">Alternative route selected automatically.</span><div class="progress"><i style="width:54%"></i></div><b>New ETA:</b> 19 min &nbsp; <b>Status:</b> Re-routed';
+}
+function dispatch(){
+ document.getElementById('ambCount').textContent='7';
+ document.getElementById('fleetAvailable').textContent='7';
+ alert('AMB-01 dispatched to critical patient P-1024.');
+}
+function addPatient(){
+ const id='P-'+(1028+document.querySelectorAll('#patientTable tr').length-2);
+ const row=document.getElementById('patientTable').insertRow();
+ row.innerHTML=`<td>${id}</td><td>New Village</td><td><span class="badge critical">CRITICAL</span></td><td>0 min</td><td><button class="btn" onclick="dispatch()">Dispatch</button></td>`;
+ document.getElementById('patientCount').textContent=25;
+}
+</script>
+
+<script>
+async function api(path, options={}) {
+  const res = await fetch(path, {headers:{'Content-Type':'application/json'}, ...options});
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+async function checkBackend(){
+  const el=document.getElementById('systemStatus');
+  try { const d=await api('/api/health'); el.textContent=d.status==='UP'?'● API Operational':'● API Error'; }
+  catch(e){ el.textContent='● API Offline'; }
+}
+async function loadDashboardData(){
+  try{
+    const [p,a]=await Promise.all([api('/api/patients'),api('/api/ambulances')]);
+    const pc=document.getElementById('patientCount'), ac=document.getElementById('ambCount');
+    if(pc) pc.textContent=p.filter(x=>x.status!=='RESOLVED').length;
+    if(ac) ac.textContent=a.filter(x=>x.status==='AVAILABLE').length;
+  }catch(e){}
+}
+const _optimize=optimize;
+optimize=async function(){
+  try{
+    const d=await api('/api/routes',{method:'POST',body:JSON.stringify({source:'Rampur',destination:'District Hospital',blocked:false})});
+    document.getElementById('routeBox').innerHTML='<b>Optimal route calculated using Dijkstra simulation:</b><br><span class="route">'+d.route.join(' → ')+'</span><div class="progress"><i></i></div><b>Distance:</b> '+d.distanceKm+' km &nbsp; <b>ETA:</b> '+d.etaMinutes+' min &nbsp; <b>Priority:</b> CRITICAL';
+  }catch(e){_optimize();}
+};
+const _block=blockRoad;
+blockRoad=async function(){
+  try{
+    const d=await api('/api/routes',{method:'POST',body:JSON.stringify({source:'Rampur',destination:'District Hospital',blocked:true})});
+    document.getElementById('routeBox').innerHTML='<b>⚠ Road R-17 blocked.</b><br><span class="route">Alternative route selected automatically.</span><div class="progress"><i style="width:54%"></i></div><b>New ETA:</b> '+d.etaMinutes+' min &nbsp; <b>Status:</b> Re-routed';
+  }catch(e){_block();}
+};
+checkBackend(); loadDashboardData();
+</script>
+
+</body>
+</html>
